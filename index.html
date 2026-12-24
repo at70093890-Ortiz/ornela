@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d63384">
+<title>Ornela Control · Caja e inventario</title>
+<style>
+:root{--pink:#d63384;--teal:#159b9b;--ink:#263238;--muted:#68777d;--bg:#f5f7f8;--line:#e3e8eb;--good:#168653;--bad:#c0394b;--warn:#a66b00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#d63384,#159b9b);color:white;padding:22px max(16px,calc((100% - 1100px)/2));}
+header h1{margin:0;font-size:25px;letter-spacing:.4px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:1100px;margin:18px auto;padding:0 14px 40px}
+.topbar,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #17212b08}
+.topbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px;min-width:130px;flex:1}
+label{font-size:12px;font-weight:700;color:var(--muted)}
+input,select,button,textarea{font:inherit}input,select{width:100%;padding:10px;border:1px solid #ccd5da;border-radius:9px;background:white;color:var(--ink)}
+input[type=checkbox]{width:auto;accent-color:var(--pink);transform:scale(1.15)}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--pink);color:white}
+button.secondary{background:#edf2f4;color:var(--ink)}button.teal{background:var(--teal)}button.danger{background:#fff0f1;color:var(--bad);border:1px solid #f3c6cb}
+button.small{padding:6px 9px;font-size:12px}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.note{font-size:12px;color:var(--muted)}.warning{background:#fff8e8;border:1px solid #f2dfae;padding:11px;border-radius:10px;color:#765000;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:13px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:22px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px;margin-bottom:4px}
+.tabs button{white-space:nowrap;background:#e9eef0;color:#45545b}.tabs button.active{background:var(--pink);color:white}
+.panel{display:none}.panel.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase}
+.num{text-align:right;font-variant-numeric:tabular-nums}.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:100px}
+.product-row{display:grid;grid-template-columns:1.4fr .8fr .8fr .8fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.product-row input{padding:8px}.product-row .name{font-weight:650}.product-row small{display:block;color:var(--muted);font-weight:400}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.total{font-size:25px;font-weight:800;color:var(--teal)}
+.status{font-weight:800;padding:8px 10px;border-radius:8px;display:inline-block}.ok{background:#e8f7ef;color:var(--good)}.bad{background:#fff0f1;color:var(--bad)}.neutral{background:#edf2f4;color:#45545b}
+.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.checkitem{display:flex;gap:9px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:9px}
+.empty{color:var(--muted);font-size:13px;padding:12px 0}
+@media(max-width:650px){.grid,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.product-row{grid-template-columns:1.2fr .8fr .8fr}.product-row .subtotal{grid-column:2/4}.topbar{align-items:stretch}.topbar .field{min-width:42%}header h1{font-size:22px}}
+@media print{body{background:white}.tabs,button,.warning,.topbar .actions{display:none!important}#respaldo{display:none!important}.card,.stat{box-shadow:none;break-inside:avoid}.panel{display:block!important}header{background:#fff;color:#222;padding:10px}main{max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>ORNELA CONTROL</h1><p>Inventario · Ventas · Caja · Cierre diario</p></header>
+<main>
+<div class="warning"><b>Importante:</b> esta primera versión guarda los datos en este navegador y dispositivo. No se sincroniza todavía entre celulares. Usa «Exportar respaldo» al cierre y conserva el archivo. La sincronización compartida se implementará después.</div>
+<div class="topbar">
+ <div class="field"><label>FECHA DE LA JORNADA</label><input type="date" id="date"></div>
+ <div class="field"><label>PUESTO</label><select id="puesto"><option>Puesto 1</option><option>Puesto 2</option></select></div>
+ <div class="field"><label>RESPONSABLE DEL CIERRE</label><input id="responsable" placeholder="Nombre"></div>
+ <button id="newDay" class="secondary">Abrir / cargar jornada</button>
+</div>
+<div class="stats">
+ <div class="stat"><span>Venta calculada</span><strong id="sVentas">S/ 0.00</strong></div>
+ <div class="stat"><span>Yapes registrados</span><strong id="sYape">S/ 0.00</strong></div>
+ <div class="stat"><span>Vasos vendidos</span><strong id="sVendidos">0</strong></div>
+ <div class="stat"><span>Productos por reponer</span><strong id="sRepos">0</strong></div>
+</div>
+<nav class="tabs">
+ <button class="active" data-tab="inventario">Inventario</button>
+ <button data-tab="dinero">Yapes y gastos</button>
+ <button data-tab="cierre">Cierre y cuadre</button>
+ <button data-tab="reposicion">Reposición</button>
+ <button data-tab="respaldo">Respaldo</button>
+</nav>
+
+<section id="inventario" class="panel active">
+ <div class="card">
+  <h2>Inventario de vasos</h2>
+  <p class="note">Ingresa el stock inicial una sola vez. Puedes registrar varias entradas durante el día. Las salidas son mermas, regalos, uso interno o traslados; los traslados no se consideran ventas.</p>
+  <div id="products"></div>
+  <div class="actions"><button id="saveStock">Guardar stock inicial</button><button class="secondary" id="addEntry">Registrar entrada</button><button class="secondary" id="addExit">Registrar salida</button></div>
+  <div id="movementForm" style="display:none;margin-top:14px;padding:12px;background:#f5f7f8;border-radius:10px">
+   <h3 id="movementTitle">Registrar movimiento</h3>
+   <div class="row">
+    <div class="field"><label>PRODUCTO</label><select id="moveProduct"></select></div>
+    <div class="field"><label>CANTIDAD</label><input type="number" id="moveQty" min="1" step="1"></div>
+    <div class="field" id="exitReasonWrap" style="display:none"><label>MOTIVO DE SALIDA</label><select id="exitReason"><option>Merma / vaso roto</option><option>Regalo / cortesía</option><option>Uso interno</option><option>Traslado a otro puesto</option><option>Otro</option></select></div>
+   </div>
+   <div class="actions"><button id="confirmMove">Guardar movimiento</button><button class="secondary" id="cancelMove">Cancelar</button></div>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Movimientos del día</h2><div id="movementList" class="empty">Todavía no hay entradas ni salidas.</div>
+ </div>
+</section>
+
+<section id="dinero" class="panel">
+ <div class="card">
+  <h2>Yapes recibidos</h2>
+  <div class="row">
+   <div class="field"><label>IMPORTE (S/)</label><input type="number" id="yapeAmount" min=".01" step=".01" placeholder="0.00"></div>
+   <div class="field"><label>REFERENCIA / PEDIDO (opcional)</label><input id="yapeRef" placeholder="Pedido o nombre"></div>
+   <div class="field"><label>RECIBIDO POR</label><input id="yapeBy" placeholder="Nombre"></div>
+   <button id="addYape">Agregar Yape</button>
+  </div>
+  <div id="yapeList" class="empty">No hay Yapes registrados.</div>
+ </div>
+ <div class="card">
+  <h2>Pagos y otros gastos</h2>
+  <p class="note">Registra cada pago por separado e indica si se pagó en efectivo o por Yape.</p>
+  <div class="row">
+   <div class="field"><label>TIPO</label><select id="expenseType"><option>Pago a trabajador</option><option>Agua</option><option>Cochera</option><option>Baño</option><option>Otro gasto</option></select></div>
+   <div class="field"><label>DETALLE / PERSONA</label><input id="expenseDetail" placeholder="Nombre o detalle"></div>
+   <div class="field"><label>IMPORTE (S/)</label><input type="number" id="expenseAmount" min=".01" step=".01" placeholder="0.00"></div>
+   <button id="addExpense">Agregar pago</button>
+  </div>
+  <div id="expenseList" class="empty">No hay pagos registrados.</div>
+ </div>
+</section>
+
+<section id="cierre" class="panel">
+ <div class="card">
+  <h2>Cierre de inventario y ventas</h2>
+  <p class="note">Al terminar, ingresa lo que físicamente sobró. El sistema deduce los vasos vendidos y multiplica por el precio.</p>
+  <div id="closingProducts"></div>
+ </div>
+ <div class="card">
+  <h2>Entrega de efectivo</h2>
+  <div class="field" style="max-width:420px"><label>EFECTIVO ENTREGADO (S/)</label><input type="number" id="cashDelivered" min="0" step=".01" value="0"></div>
+  <p class="note">Registra una sola cifra: el efectivo que se entrega al responsable al terminar la jornada.</p>
+ </div>
+ <div class="card">
+  <h2>Resultado del cuadre</h2>
+  <div id="reconciliation"></div>
+  <div class="actions"><button id="saveClose" class="teal">Guardar cierre</button><button class="secondary" onclick="window.print()">Imprimir cierre</button></div>
+ </div>
+</section>
+
+<section id="reposicion" class="panel">
+ <div class="card">
+  <h2>Lista de materiales por reponer</h2>
+  <p class="note">Marca lo que hace falta. No se solicitan cantidades: se revisará el sobrante físico para decidir cuánto comprar.</p>
+  <div id="checklist" class="checklist"></div>
+  <div class="actions"><button id="saveRepos">Guardar lista de reposición</button></div>
+ </div>
+</section>
+
+<section id="respaldo" class="panel">
+ <div class="card">
+  <h2>Respaldo de información</h2>
+  <p>Los datos de esta versión están guardados únicamente en este navegador. Exporta un archivo JSON para conservar una copia o trasladar los datos a otro dispositivo.</p>
+  <div class="actions"><button id="export">Exportar respaldo</button><label class="secondary" style="padding:10px 14px;border-radius:9px;cursor:pointer"><input type="file" id="importFile" accept=".json,application/json" style="display:none">Importar respaldo</label></div>
+  <p class="note">Importar un respaldo reemplazará los datos locales actuales. Haz una exportación antes.</p>
+ </div>
+</section>
+</main>
+<script>
+const PRODUCTS=[
+ {id:"c8",name:"Vaso cartón 8 oz",price:6},{id:"c12",name:"Vaso cartón 12 oz",price:8},
+ {id:"cmedio",name:"Vaso cartón ½ litro",price:10},{id:"clitro",name:"Vaso cartón 1 litro",price:18},
+ {id:"p8",name:"Vaso plástico 8 oz",price:6},{id:"p12",name:"Vaso plástico 12 oz",price:8},
+ {id:"pmedio",name:"Vaso plástico ½ litro",price:10}
+];
+const MATERIALS=["Vasos de cartón 8 oz","Vasos de cartón 12 oz","Vasos de cartón ½ litro","Vasos de cartón 1 litro","Vasos de plástico 8 oz","Vasos de plástico 12 oz","Vasos de plástico ½ litro","Cucharitas","Cucharotas","Bolsas","Servilletas","Sorbetes","Detergente","Lejía","Agua"];
+const $=id=>document.getElementById(id), money=n=>"S/ "+(Number(n)||0).toFixed(2), today=()=>new Date().toLocaleDateString("en-CA");
+let db=JSON.parse(localStorage.getItem("ornela_control_v1")||"{}"), day=null, moveType="entry";
+function key(){return $("date").value+"_"+$("puesto").value}
+function blank(){return {initial:{},entries:[],exits:[],left:{},yapes:[],expenses:[],cashDelivered:0,replenish:[],otherMaterial:"",responsable:"",closed:false}}
+function persist(){localStorage.setItem("ornela_control_v1",JSON.stringify(db))}
+function load(){if(!$("date").value)$("date").value=today();let k=key();day=db[k]||blank();$("responsable").value=day.responsable||"";$("cashDelivered").value=day.cashDelivered||0;render()}
+function saveDay(){db[key()]=day;persist()}
+function sum(arr,id){return arr.filter(x=>x.product===id).reduce((a,x)=>a+x.qty,0)}
+function calc(p){let initial=Number(day.initial[p.id]||0),entries=sum(day.entries,p.id),exits=sum(day.exits,p.id),left=Number(day.left[p.id]||0);let available=initial+entries-exits;return {initial,entries,exits,left,available,sold:day.left[p.id]===undefined?null:available-left,revenue:day.left[p.id]===undefined?0:(available-left)*p.price}}
+function totals(){let sold=0,revenue=0;PRODUCTS.forEach(p=>{let c=calc(p);sold+=c.sold||0;revenue+=c.revenue});return {sold,revenue,yape:day.yapes.reduce((a,x)=>a+x.amount,0),expenses:day.expenses.reduce((a,x)=>a+x.amount,0)}}
+function render(){
+ $("products").innerHTML=PRODUCTS.map(p=>`<div class="product-row"><div class="name">${p.name}<small>Precio: ${money(p.price)}</small></div><div><label>INICIAL</label><input type="number" min="0" step="1" data-initial="${p.id}" value="${day.initial[p.id]??""}" placeholder="0"></div><div><label>ENTRADAS</label><b>${calc(p).entries}</b></div><div><label>SALIDAS</label><b>${calc(p).exits}</b></div></div>`).join("");
+ $("moveProduct").innerHTML=PRODUCTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+ $("movementList").innerHTML=day.entries.length+day.exits.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th>Detalle</th></tr>${[...day.entries.map(x=>({...x,type:"Entrada"})),...day.exits.map(x=>({...x,type:"Salida"}))].sort((a,b)=>a.time.localeCompare(b.time)).map(x=>`<tr><td>${x.time}</td><td>${x.type}</td><td>${PRODUCTS.find(p=>p.id===x.product).name}</td><td class="num">${x.qty}</td><td>${x.reason||"Reposición"}</td></tr>`).join("")}</table>`:'Todavía no hay entradas ni salidas.';
+ $("yapeList").innerHTML=day.yapes.length?`<table><tr><th>Hora</th><th>Referencia</th><th>Recibido por</th><th class="num">Importe</th></tr>${day.yapes.map(x=>`<tr><td>${x.time}</td><td>${esc(x.ref)}</td><td>${esc(x.by)}</td><td class="num">${money(x.amount)}</td></tr>`).join("")}</table>`:'No hay Yapes registrados.';
+ $("expenseList").innerHTML=day.expenses.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="num">Importe</th></tr>${day.expenses.map(x=>`<tr><td>${x.time}</td><td>${esc(x.type)}</td><td>${esc(x.detail)}</td><td class="num">${money(x.amount)}</td></tr>`).join("")}</table>`:'No hay pagos registrados.';
+ $("closingProducts").innerHTML=PRODUCTS.map(p=>{let c=calc(p);return `<div class="product-row"><div class="name">${p.name}<small>${money(p.price)} por vaso</small></div><div><label>DISPONIBLE</label><b>${c.available}</b></div><div><label>SOBRANTE</label><input type="number" min="0" step="1" data-left="${p.id}" value="${day.left[p.id]??""}" placeholder="Conteo"></div><div class="subtotal"><label>VENDIDOS / VENTA</label><b>${c.sold===null?"Pendiente":c.sold+" / "+money(c.revenue)}</b></div></div>`}).join("");
+ $("checklist").innerHTML=MATERIALS.map(m=>`<label class="checkitem"><input type="checkbox" data-material="${esc(m)}" ${day.replenish.includes(m)?"checked":""}>${m}</label>`).join("")+`<div class="checkitem" style="grid-column:1/-1;flex-wrap:wrap"><input type="checkbox" data-material="Otros" ${day.replenish.some(x=>x==="Otros"||x.startsWith("Otros:"))?"checked":""}><b>Otros:</b><input id="otherMaterial" type="text" placeholder="Escribe el material que falta" value="${esc(day.otherMaterial||day.replenish.find(x=>x.startsWith("Otros:"))?.slice(7)||"")}" style="flex:1;min-width:180px"></div>`;
+ $("sVentas").textContent=money(totals().revenue);$("sYape").textContent=money(totals().yape);$("sVendidos").textContent=totals().sold;$("sRepos").textContent=day.replenish.length;
+ renderRecon();
+}
+function renderRecon(){
+ let t=totals(), difference=t.revenue-t.yape-t.expenses-Number(day.cashDelivered||0);
+ let status=(v)=>Math.abs(v)<.005?'<span class="status ok">Cuadra</span>':v>0?'<span class="status bad">Falta justificar dinero</span>':'<span class="status bad">Hay dinero de más</span>';
+ let allCounted=PRODUCTS.every(p=>day.left[p.id]!==undefined);
+ $("reconciliation").innerHTML=`<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted?'<span class="status ok">Sobrantes completos</span>':'<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("newDay").onclick=load;$("date").onchange=load;$("puesto").onchange=load;
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));render()});
+$("saveStock").onclick=()=>{document.querySelectorAll("[data-initial]").forEach(i=>{let v=i.value.trim();if(v!==""&&Number(v)>=0)day.initial[i.dataset.initial]=Math.floor(Number(v))});saveDay();render();alert("Stock inicial guardado.")};
+function openMove(type){moveType=type;$("movementForm").style.display="block";$("movementTitle").textContent=type==="entry"?"Registrar entrada":"Registrar salida";$("exitReasonWrap").style.display=type==="exit"?"flex":"none";$("moveQty").value=""}
+$("addEntry").onclick=()=>openMove("entry");$("addExit").onclick=()=>openMove("exit");$("cancelMove").onclick=()=>$("movementForm").style.display="none";
+$("confirmMove").onclick=()=>{let qty=Number($("moveQty").value);if(!Number.isInteger(qty)||qty<=0)return alert("Ingresa una cantidad entera mayor que cero.");let obj={product:$("moveProduct").value,qty,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}),reason:moveType==="exit"?$("exitReason").value:"Reposición"};(moveType==="entry"?day.entries:day.exits).push(obj);saveDay();$("movementForm").style.display="none";render()};
+$("addYape").onclick=()=>{let amount=Number($("yapeAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.yapes.push({amount,ref:$("yapeRef").value,by:$("yapeBy").value,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("yapeAmount").value="";$("yapeRef").value="";saveDay();render()};
+$("addExpense").onclick=()=>{let amount=Number($("expenseAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.expenses.push({type:$("expenseType").value,detail:$("expenseDetail").value,amount,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("expenseAmount").value="";$("expenseDetail").value="";saveDay();render()};
+document.addEventListener("change",e=>{if(e.target.dataset.left){let v=e.target.value;if(v==="")delete day.left[e.target.dataset.left];else if(Number(v)>=0)day.left[e.target.dataset.left]=Math.floor(Number(v));saveDay();render()}});
+$("saveRepos").onclick=()=>{day.otherMaterial=$("otherMaterial")?.value.trim()||"";day.replenish=[...document.querySelectorAll("[data-material]:checked")].map(x=>x.dataset.material).filter(x=>x!=="Otros");if(document.querySelector('[data-material="Otros"]:checked'))day.replenish.push(day.otherMaterial?"Otros: "+day.otherMaterial:"Otros");saveDay();render();alert("Lista de reposición guardada.")};
+$("responsable").onchange=()=>{day.responsable=$("responsable").value;saveDay()};
+$("saveClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa el sobrante físico de todas las presentaciones antes de cerrar.");if(PRODUCTS.some(p=>calc(p).sold<0))return alert("Hay un sobrante mayor que el stock disponible. Revisa el inventario.");day.closed=true;day.closedAt=new Date().toISOString();day.responsable=$("responsable").value;saveDay();alert("Cierre guardado en este dispositivo. Exporta un respaldo.");};
+$("export").onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ornela-respaldo-"+today()+".json";a.click();URL.revokeObjectURL(a.href)};
+$("importFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||typeof x!=="object")throw 0;if(!confirm("Esto reemplazará los datos locales. ¿Continuar?"))return;db=x;persist();load();alert("Respaldo importado.")}catch{alert("El archivo no es un respaldo válido.")}};r.readAsText(f)};
+$("cashDelivered").oninput=function(){day.cashDelivered=Math.max(0,Number(this.value)||0);saveDay();renderRecon()};
+$("responsable").value="";$("date").value=today();load();
+</script>
+</body></html>
