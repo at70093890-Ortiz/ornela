@@ -153,7 +153,7 @@ const PRODUCTS=[
  {id:"p8",name:"Vaso plástico 8 oz",price:6},{id:"p12",name:"Vaso plástico 12 oz",price:8},
  {id:"pmedio",name:"Vaso plástico ½ litro",price:10}
 ];
-const MATERIALS=["Vasos de cartón 8 oz","Vasos de cartón 12 oz","Vasos de cartón ½ litro","Vasos de cartón 1 litro","Vasos de plástico 8 oz","Vasos de plástico 12 oz","Vasos de plástico ½ litro","Cucharitas","Cucharotas","Bolsas","Servilletas","Sorbetes","Detergente","Lejía","Agua"];
+const MATERIALS=["Vasos de cartón 8 oz","Vasos de cartón 12 oz","Vasos de cartón ½ litro","Vasos de cartón 1 litro","Vasos de plástico 8 oz","Vasos de plástico 12 oz","Vasos de plástico ½ litro","Cucharitas","Cucharotas","Bolsas pequeñas","Bolsas medianas","Bolsas grandes","Servilletas","Sorbetes","Detergente","Lejía","Agua"];
 const $=id=>document.getElementById(id), money=n=>"S/ "+(Number(n)||0).toFixed(2), today=()=>new Date().toLocaleDateString("en-CA");
 let db=JSON.parse(localStorage.getItem("ornela_control_v1")||"{}"), day=null, moveType="entry";
 function key(){return $("date").value+"_"+$("puesto").value}
@@ -179,7 +179,7 @@ function renderRecon(){
  let t=totals(), difference=t.revenue-t.yape-t.expenses-Number(day.cashDelivered||0);
  let status=(v)=>Math.abs(v)<.005?'<span class="status ok">Cuadra</span>':v>0?'<span class="status bad">Falta justificar dinero</span>':'<span class="status bad">Hay dinero de más</span>';
  let allCounted=PRODUCTS.every(p=>day.left[p.id]!==undefined);
- $("reconciliation").innerHTML=`<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted?'<span class="status ok">Sobrantes completos</span>':'<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
+ $("reconciliation").innerHTML=`<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Fórmula: ventas calculadas − Yapes recibidos − pagos a trabajadores − otros gastos − efectivo entregado. Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted?'<span class="status ok">Sobrantes completos</span>':'<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("newDay").onclick=load;$("date").onchange=load;$("puesto").onchange=load;
