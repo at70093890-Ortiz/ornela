@@ -37,6 +37,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .status{font-weight:800;padding:8px 10px;border-radius:8px;display:inline-block}.ok{background:#e8f7ef;color:var(--good)}.bad{background:#fff0f1;color:var(--bad)}.neutral{background:#edf2f4;color:#45545b}
 .checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.checkitem{display:flex;gap:9px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:9px}
 .empty{color:var(--muted);font-size:13px;padding:12px 0}
+.row-actions{display:flex;gap:5px;justify-content:flex-end;white-space:nowrap}
+.report-text{width:100%;min-height:320px;padding:12px;border:1px solid var(--line);border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto}
+.print-report{white-space:pre-wrap;font:12px/1.5 Arial,sans-serif;color:#111;padding:16px}
+@media print{body.printing #cierre>.card{display:none!important}body.printing #cierre>#printReport{display:block!important}}
+@media print{body.printing header{display:none!important}body.printing main>*:not(#cierre){display:none!important}body.printing #cierre{display:block!important}body.printing #cierre .card{display:block!important}body.printing #cierre .actions,body.printing #cierre button{display:none!important}body.printing #cierre input{border:0;padding:0}body.printing #cierre .report-text{display:none!important}}
 @media(max-width:650px){.grid,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.product-row{grid-template-columns:1.2fr .8fr .8fr}.product-row .subtotal{grid-column:2/4}.topbar{align-items:stretch}.topbar .field{min-width:42%}header h1{font-size:22px}}
 @media print{body{background:white}.tabs,button,.warning,.topbar .actions{display:none!important}#respaldo{display:none!important}.card,.stat{box-shadow:none;break-inside:avoid}.panel{display:block!important}header{background:#fff;color:#222;padding:10px}main{max-width:none}}
 </style>
@@ -124,8 +129,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
  <div class="card">
   <h2>Resultado del cuadre</h2>
   <div id="reconciliation"></div>
-  <div class="actions"><button id="saveClose" class="teal">Guardar cierre</button><button class="secondary" onclick="window.print()">Imprimir cierre</button></div>
+  <div class="actions"><button id="saveClose" class="teal">Guardar cierre</button><button class="secondary" id="printClose">Imprimir cierre / PDF</button><button class="secondary" id="generateText">Generar texto del cierre</button><button class="secondary" id="reopenDay" style="display:none">Reabrir jornada</button></div>
+  <div id="textReportWrap" style="display:none;margin-top:16px"><h3>Informe de cierre para copiar</h3><textarea id="textReport" class="report-text" readonly></textarea><div class="actions"><button id="copyReport">Copiar texto</button></div></div>
  </div>
+<div id="printReport" class="print-report" style="display:none"></div>
 </section>
 
 <section id="reposicion" class="panel">
@@ -159,20 +166,24 @@ let db=JSON.parse(localStorage.getItem("ornela_control_v1")||"{}"), day=null, mo
 function key(){return $("date").value+"_"+$("puesto").value}
 function blank(){return {initial:{},entries:[],exits:[],left:{},yapes:[],expenses:[],cashDelivered:0,replenish:[],otherMaterial:"",responsable:"",closed:false}}
 function persist(){localStorage.setItem("ornela_control_v1",JSON.stringify(db))}
-function load(){if(!$("date").value)$("date").value=today();let k=key();day=db[k]||blank();$("responsable").value=day.responsable||"";$("cashDelivered").value=day.cashDelivered||0;render()}
+function load(){if(!$("date").value)$("date").value=today();let k=key();day=db[k]||blank();day.audit=day.audit||[];day.entries=day.entries||[];day.exits=day.exits||[];day.yapes=day.yapes||[];day.expenses=day.expenses||[];$("responsable").value=day.responsable||"";$("cashDelivered").value=day.cashDelivered||0;$("textReportWrap").style.display="none";render()}
 function saveDay(){db[key()]=day;persist()}
-function sum(arr,id){return arr.filter(x=>x.product===id).reduce((a,x)=>a+x.qty,0)}
+function sum(arr,id){return arr.filter(x=>x.product===id&&!x.voided).reduce((a,x)=>a+x.qty,0)}
 function calc(p){let initial=Number(day.initial[p.id]||0),entries=sum(day.entries,p.id),exits=sum(day.exits,p.id),left=Number(day.left[p.id]||0);let available=initial+entries-exits;return {initial,entries,exits,left,available,sold:day.left[p.id]===undefined?null:available-left,revenue:day.left[p.id]===undefined?0:(available-left)*p.price}}
-function totals(){let sold=0,revenue=0;PRODUCTS.forEach(p=>{let c=calc(p);sold+=c.sold||0;revenue+=c.revenue});return {sold,revenue,yape:day.yapes.reduce((a,x)=>a+x.amount,0),expenses:day.expenses.reduce((a,x)=>a+x.amount,0)}}
+function totals(){let sold=0,revenue=0;PRODUCTS.forEach(p=>{let c=calc(p);sold+=c.sold||0;revenue+=c.revenue});return {sold,revenue,yape:day.yapes.filter(x=>!x.voided).reduce((a,x)=>a+x.amount,0),expenses:day.expenses.filter(x=>!x.voided).reduce((a,x)=>a+x.amount,0)}}
 function render(){
  $("products").innerHTML=PRODUCTS.map(p=>`<div class="product-row"><div class="name">${p.name}<small>Precio: ${money(p.price)}</small></div><div><label>INICIAL</label><input type="number" min="0" step="1" data-initial="${p.id}" value="${day.initial[p.id]??""}" placeholder="0"></div><div><label>ENTRADAS</label><b>${calc(p).entries}</b></div><div><label>SALIDAS</label><b>${calc(p).exits}</b></div></div>`).join("");
  $("moveProduct").innerHTML=PRODUCTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
- $("movementList").innerHTML=day.entries.length+day.exits.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th>Detalle</th></tr>${[...day.entries.map(x=>({...x,type:"Entrada"})),...day.exits.map(x=>({...x,type:"Salida"}))].sort((a,b)=>a.time.localeCompare(b.time)).map(x=>`<tr><td>${x.time}</td><td>${x.type}</td><td>${PRODUCTS.find(p=>p.id===x.product).name}</td><td class="num">${x.qty}</td><td>${x.reason||"Reposición"}</td></tr>`).join("")}</table>`:'Todavía no hay entradas ni salidas.';
- $("yapeList").innerHTML=day.yapes.length?`<table><tr><th>Hora</th><th>Referencia</th><th>Recibido por</th><th class="num">Importe</th></tr>${day.yapes.map(x=>`<tr><td>${x.time}</td><td>${esc(x.ref)}</td><td>${esc(x.by)}</td><td class="num">${money(x.amount)}</td></tr>`).join("")}</table>`:'No hay Yapes registrados.';
- $("expenseList").innerHTML=day.expenses.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="num">Importe</th></tr>${day.expenses.map(x=>`<tr><td>${x.time}</td><td>${esc(x.type)}</td><td>${esc(x.detail)}</td><td class="num">${money(x.amount)}</td></tr>`).join("")}</table>`:'No hay pagos registrados.';
+ const movements=[...day.entries.map((x,i)=>({...x,type:"Entrada",list:"entries",index:i})),...day.exits.map((x,i)=>({...x,type:"Salida",list:"exits",index:i}))].filter(x=>!x.voided);
+ $("movementList").innerHTML=movements.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th>Detalle</th><th></th></tr>${movements.sort((a,b)=>a.time.localeCompare(b.time)).map(x=>`<tr><td>${x.time}</td><td>${x.type}</td><td>${PRODUCTS.find(p=>p.id===x.product)?.name||x.product}</td><td class="num">${x.qty}</td><td>${esc(x.reason||"Reposición")}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="${x.list}" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="${x.list}" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'Todavía no hay entradas ni salidas.';
+ const activeYapes=day.yapes.map((x,i)=>({...x,index:i})).filter(x=>!x.voided);
+ $("yapeList").innerHTML=activeYapes.length?`<table><tr><th>Hora</th><th>Referencia</th><th>Recibido por</th><th class="num">Importe</th><th></th></tr>${activeYapes.map(x=>`<tr><td>${x.time}</td><td>${esc(x.ref)}</td><td>${esc(x.by)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="yapes" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="yapes" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'No hay Yapes registrados.';
+ const activeExpenses=day.expenses.map((x,i)=>({...x,index:i})).filter(x=>!x.voided);
+ $("expenseList").innerHTML=activeExpenses.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="num">Importe</th><th></th></tr>${activeExpenses.map(x=>`<tr><td>${x.time}</td><td>${esc(x.type)}</td><td>${esc(x.detail)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="expenses" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="expenses" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'No hay pagos registrados.';
  $("closingProducts").innerHTML=PRODUCTS.map(p=>{let c=calc(p);return `<div class="product-row"><div class="name">${p.name}<small>${money(p.price)} por vaso</small></div><div><label>DISPONIBLE</label><b>${c.available}</b></div><div><label>SOBRANTE</label><input type="number" min="0" step="1" data-left="${p.id}" value="${day.left[p.id]??""}" placeholder="Conteo"></div><div class="subtotal"><label>VENDIDOS / VENTA</label><b>${c.sold===null?"Pendiente":c.sold+" / "+money(c.revenue)}</b></div></div>`}).join("");
  $("checklist").innerHTML=MATERIALS.map(m=>`<label class="checkitem"><input type="checkbox" data-material="${esc(m)}" ${day.replenish.includes(m)?"checked":""}>${m}</label>`).join("")+`<div class="checkitem" style="grid-column:1/-1;flex-wrap:wrap"><input type="checkbox" data-material="Otros" ${day.replenish.some(x=>x==="Otros"||x.startsWith("Otros:"))?"checked":""}><b>Otros:</b><input id="otherMaterial" type="text" placeholder="Escribe el material que falta" value="${esc(day.otherMaterial||day.replenish.find(x=>x.startsWith("Otros:"))?.slice(7)||"")}" style="flex:1;min-width:180px"></div>`;
  $("sVentas").textContent=money(totals().revenue);$("sYape").textContent=money(totals().yape);$("sVendidos").textContent=totals().sold;$("sRepos").textContent=day.replenish.length;
+ $("reopenDay").style.display=day.closed?"inline-block":"none";$("saveClose").disabled=!!day.closed;$("saveClose").textContent=day.closed?"Cierre guardado":"Guardar cierre";
  renderRecon();
 }
 function renderRecon(){
@@ -181,22 +192,88 @@ function renderRecon(){
  let allCounted=PRODUCTS.every(p=>day.left[p.id]!==undefined);
  $("reconciliation").innerHTML=`<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Fórmula: ventas calculadas − Yapes recibidos − pagos a trabajadores − otros gastos − efectivo entregado. Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted?'<span class="status ok">Sobrantes completos</span>':'<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
 }
+
+function ensureOpen(){if(day.closed){alert("La jornada está cerrada. Reábrela antes de modificar registros.");return false}return true}
+function audit(message){day.audit=day.audit||[];day.audit.push({at:new Date().toISOString(),message});}
+function editRecord(list,index){
+ if(!ensureOpen())return;
+ const item=day[list]?.[index];if(!item||item.voided)return;
+ if(list==="entries"||list==="exits"){
+  const qty=prompt("Nueva cantidad:",String(item.qty));if(qty===null)return;
+  if(!Number.isInteger(Number(qty))||Number(qty)<=0)return alert("Ingresa una cantidad entera mayor que cero.");
+  item.qty=Number(qty);
+  if(list==="exits"){const reason=prompt("Motivo de la salida:",item.reason||"");if(reason===null)return;item.reason=reason;}
+ }else if(list==="yapes"){
+  const amount=prompt("Nuevo importe (S/):",String(item.amount));if(amount===null)return;
+  if(!(Number(amount)>0))return alert("Importe no válido.");
+  const ref=prompt("Referencia / pedido:",item.ref||"");if(ref===null)return;
+  const by=prompt("Recibido por:",item.by||"");if(by===null)return;
+  item.amount=Number(amount);item.ref=ref;item.by=by;
+ }else if(list==="expenses"){
+  const amount=prompt("Nuevo importe (S/):",String(item.amount));if(amount===null)return;
+  if(!(Number(amount)>0))return alert("Importe no válido.");
+  const detail=prompt("Detalle / persona:",item.detail||"");if(detail===null)return;
+  item.amount=Number(amount);item.detail=detail;
+ }
+ audit("Se editó "+list+" registro "+(index+1));saveDay();render();
+}
+function voidRecord(list,index){
+ if(!ensureOpen())return;
+ const item=day[list]?.[index];if(!item||item.voided)return;
+ const reason=prompt("Motivo de anulación:");if(reason===null)return;
+ if(!reason.trim())return alert("Escribe el motivo de la anulación.");
+ if(!confirm("¿Anular este registro? Dejará de sumarse, pero quedará en el historial."))return;
+ item.voided=true;item.voidReason=reason.trim();item.voidedAt=new Date().toISOString();
+ audit("Se anuló "+list+" registro "+(index+1)+": "+reason.trim());saveDay();render();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-action]");if(!b)return;
+ const list=b.dataset.list,index=Number(b.dataset.index);
+ if(b.dataset.action==="edit")editRecord(list,index);
+ if(b.dataset.action==="void")voidRecord(list,index);
+});
+function buildReport(){
+ const t=totals(),lines=[];
+ lines.push("ORNELA CREMOLADAS","CIERRE DIARIO - "+$("puesto").value.toUpperCase(),"Fecha: "+$("date").value,"Responsable: "+(day.responsable||"No indicado"),"");
+ lines.push("I. INVENTARIO DE VASOS");
+ PRODUCTS.forEach(p=>{const c=calc(p);lines.push(`${p.name}: inicial ${c.initial} | entradas ${c.entries} | salidas ${c.exits} | sobrante ${c.left} | vendidos ${c.sold??"PENDIENTE"}`)});
+ lines.push("","II. VENTAS CALCULADAS");
+ PRODUCTS.forEach(p=>{const c=calc(p);lines.push(`${p.name}: ${c.sold??"Pendiente"} x ${money(p.price)} = ${money(c.revenue)}`)});
+ lines.push("TOTAL DE VENTAS: "+money(t.revenue),"","III. YAPES RECIBIDOS");
+ const activeYapes=day.yapes.filter(x=>!x.voided);
+ if(activeYapes.length)activeYapes.forEach((x,i)=>lines.push(`${i+1}. ${x.time} | ${x.ref||"Sin referencia"} | ${x.by||"Sin responsable"} | ${money(x.amount)}`));else lines.push("Sin Yapes registrados.");
+ lines.push("TOTAL YAPES: "+money(t.yape),"","IV. PAGOS Y OTROS GASTOS");
+ const activeExpenses=day.expenses.filter(x=>!x.voided);
+ if(activeExpenses.length)activeExpenses.forEach((x,i)=>lines.push(`${i+1}. ${x.time} | ${x.type} | ${x.detail||"Sin detalle"} | ${money(x.amount)}`));else lines.push("Sin pagos ni gastos registrados.");
+ lines.push("TOTAL PAGOS Y GASTOS: "+money(t.expenses),"","V. EFECTIVO");
+ lines.push("Efectivo entregado: "+money(day.cashDelivered),"","VI. CONCILIACION");
+ const difference=t.revenue-t.yape-t.expenses-Number(day.cashDelivered||0);
+ lines.push("Ventas: "+money(t.revenue),"(-) Yapes: "+money(t.yape),"(-) Pagos y gastos: "+money(t.expenses),"(-) Efectivo entregado: "+money(day.cashDelivered),"DIFERENCIA: "+money(difference),Math.abs(difference)<0.005?"RESULTADO: CUENTAS CONFORMES":difference>0?"RESULTADO: FALTA JUSTIFICAR DINERO":"RESULTADO: DINERO DE MAS");
+ lines.push("","VII. MATERIALES POR REPONER");
+ if(day.replenish.length)day.replenish.forEach(x=>lines.push("[ ] "+x));else lines.push("No se marcaron materiales por reponer.");
+ lines.push("","Responsable: "+(day.responsable||"________________"));
+ return lines.join("\n");
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("newDay").onclick=load;$("date").onchange=load;$("puesto").onchange=load;
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));render()});
-$("saveStock").onclick=()=>{document.querySelectorAll("[data-initial]").forEach(i=>{let v=i.value.trim();if(v!==""&&Number(v)>=0)day.initial[i.dataset.initial]=Math.floor(Number(v))});saveDay();render();alert("Stock inicial guardado.")};
+$("saveStock").onclick=()=>{if(!ensureOpen())return;document.querySelectorAll("[data-initial]").forEach(i=>{let v=i.value.trim();if(v!==""&&Number(v)>=0)day.initial[i.dataset.initial]=Math.floor(Number(v))});saveDay();render();alert("Stock inicial guardado.")};
 function openMove(type){moveType=type;$("movementForm").style.display="block";$("movementTitle").textContent=type==="entry"?"Registrar entrada":"Registrar salida";$("exitReasonWrap").style.display=type==="exit"?"flex":"none";$("moveQty").value=""}
 $("addEntry").onclick=()=>openMove("entry");$("addExit").onclick=()=>openMove("exit");$("cancelMove").onclick=()=>$("movementForm").style.display="none";
-$("confirmMove").onclick=()=>{let qty=Number($("moveQty").value);if(!Number.isInteger(qty)||qty<=0)return alert("Ingresa una cantidad entera mayor que cero.");let obj={product:$("moveProduct").value,qty,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}),reason:moveType==="exit"?$("exitReason").value:"Reposición"};(moveType==="entry"?day.entries:day.exits).push(obj);saveDay();$("movementForm").style.display="none";render()};
-$("addYape").onclick=()=>{let amount=Number($("yapeAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.yapes.push({amount,ref:$("yapeRef").value,by:$("yapeBy").value,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("yapeAmount").value="";$("yapeRef").value="";saveDay();render()};
-$("addExpense").onclick=()=>{let amount=Number($("expenseAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.expenses.push({type:$("expenseType").value,detail:$("expenseDetail").value,amount,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("expenseAmount").value="";$("expenseDetail").value="";saveDay();render()};
-document.addEventListener("change",e=>{if(e.target.dataset.left){let v=e.target.value;if(v==="")delete day.left[e.target.dataset.left];else if(Number(v)>=0)day.left[e.target.dataset.left]=Math.floor(Number(v));saveDay();render()}});
-$("saveRepos").onclick=()=>{day.otherMaterial=$("otherMaterial")?.value.trim()||"";day.replenish=[...document.querySelectorAll("[data-material]:checked")].map(x=>x.dataset.material).filter(x=>x!=="Otros");if(document.querySelector('[data-material="Otros"]:checked'))day.replenish.push(day.otherMaterial?"Otros: "+day.otherMaterial:"Otros");saveDay();render();alert("Lista de reposición guardada.")};
+$("confirmMove").onclick=()=>{if(!ensureOpen())return;let qty=Number($("moveQty").value);if(!Number.isInteger(qty)||qty<=0)return alert("Ingresa una cantidad entera mayor que cero.");let obj={product:$("moveProduct").value,qty,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}),reason:moveType==="exit"?$("exitReason").value:"Reposición"};(moveType==="entry"?day.entries:day.exits).push(obj);saveDay();$("movementForm").style.display="none";render()};
+$("addYape").onclick=()=>{if(!ensureOpen())return;let amount=Number($("yapeAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.yapes.push({amount,ref:$("yapeRef").value,by:$("yapeBy").value,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("yapeAmount").value="";$("yapeRef").value="";saveDay();render()};
+$("addExpense").onclick=()=>{if(!ensureOpen())return;let amount=Number($("expenseAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.expenses.push({type:$("expenseType").value,detail:$("expenseDetail").value,amount,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("expenseAmount").value="";$("expenseDetail").value="";saveDay();render()};
+document.addEventListener("change",e=>{if(e.target.dataset.left){if(!ensureOpen())return;let v=e.target.value;if(v==="")delete day.left[e.target.dataset.left];else if(Number(v)>=0)day.left[e.target.dataset.left]=Math.floor(Number(v));saveDay();render()}});
+$("saveRepos").onclick=()=>{if(!ensureOpen())return;day.otherMaterial=$("otherMaterial")?.value.trim()||"";day.replenish=[...document.querySelectorAll("[data-material]:checked")].map(x=>x.dataset.material).filter(x=>x!=="Otros");if(document.querySelector('[data-material="Otros"]:checked'))day.replenish.push(day.otherMaterial?"Otros: "+day.otherMaterial:"Otros");saveDay();render();alert("Lista de reposición guardada.")};
 $("responsable").onchange=()=>{day.responsable=$("responsable").value;saveDay()};
-$("saveClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa el sobrante físico de todas las presentaciones antes de cerrar.");if(PRODUCTS.some(p=>calc(p).sold<0))return alert("Hay un sobrante mayor que el stock disponible. Revisa el inventario.");day.closed=true;day.closedAt=new Date().toISOString();day.responsable=$("responsable").value;saveDay();alert("Cierre guardado en este dispositivo. Exporta un respaldo.");};
+$("saveClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa el sobrante físico de todas las presentaciones antes de cerrar.");if(PRODUCTS.some(p=>calc(p).sold<0))return alert("Hay un sobrante mayor que el stock disponible. Revisa el inventario.");day.closed=true;day.closedAt=new Date().toISOString();day.responsable=$("responsable").value;audit("Jornada cerrada");saveDay();render();alert("Cierre guardado. Ya puedes generar el informe.");};
+$("generateText").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa todos los sobrantes antes de generar el informe.");if(!day.closed)return alert("Primero guarda el cierre de la jornada.");$("textReport").value=buildReport();$("textReportWrap").style.display="block";};
+$("copyReport").onclick=async()=>{const text=$("textReport").value;if(!text)return;try{await navigator.clipboard.writeText(text);alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");}catch{$("textReport").select();document.execCommand("copy");alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");}};
+$("printClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa todos los sobrantes antes de imprimir.");if(!day.closed)return alert("Primero guarda el cierre de la jornada.");const report=buildReport();$("printReport").textContent=report;document.body.classList.add("printing");window.print();setTimeout(()=>document.body.classList.remove("printing"),700);};
+$("reopenDay").onclick=()=>{if(!confirm("¿Reabrir esta jornada? Podrás corregir registros y tendrás que guardar nuevamente el cierre."))return;day.closed=false;day.closedAt=null;audit("Jornada reabierta");saveDay();render();alert("Jornada reabierta.");};
 $("export").onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ornela-respaldo-"+today()+".json";a.click();URL.revokeObjectURL(a.href)};
 $("importFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||typeof x!=="object")throw 0;if(!confirm("Esto reemplazará los datos locales. ¿Continuar?"))return;db=x;persist();load();alert("Respaldo importado.")}catch{alert("El archivo no es un respaldo válido.")}};r.readAsText(f)};
-$("cashDelivered").oninput=function(){day.cashDelivered=Math.max(0,Number(this.value)||0);saveDay();renderRecon()};
+$("cashDelivered").oninput=function(){if(!ensureOpen())return;day.cashDelivered=Math.max(0,Number(this.value)||0);saveDay();renderRecon()};
 $("responsable").value="";$("date").value=today();load();
 </script>
 </body></html>
