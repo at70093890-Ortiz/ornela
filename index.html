@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- ORNELA CONTROL | Código organizado para lectura y estudio. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -7,443 +6,75 @@
 <meta name="theme-color" content="#d63384">
 <title>Ornela Control · Caja e inventario</title>
 <style>
-:root {
-  --pink:#d63384;
-  --teal:#159b9b;
-  --ink:#263238;
-  --muted:#68777d;
-  --bg:#f5f7f8;
-  --line:#e3e8eb;
-  --good:#168653;
-  --bad:#c0394b;
-  --warn:#a66b00;
+:root{--pink:#d63384;--teal:#159b9b;--ink:#263238;--muted:#68777d;--bg:#f5f7f8;--line:#e3e8eb;--good:#168653;--bad:#c0394b;--warn:#a66b00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#d63384,#159b9b);color:white;padding:22px max(16px,calc((100% - 1100px)/2));}
+header h1{margin:0;font-size:25px;letter-spacing:.4px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:1100px;margin:18px auto;padding:0 14px 40px}
+.topbar,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #17212b08}
+.topbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px;min-width:130px;flex:1}
+label{font-size:12px;font-weight:700;color:var(--muted)}
+input,select,button,textarea{font:inherit}input,select{width:100%;padding:10px;border:1px solid #ccd5da;border-radius:9px;background:white;color:var(--ink)}
+input[type=checkbox]{width:auto;accent-color:var(--pink);transform:scale(1.15)}
+button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--pink);color:white}
+button.secondary{background:#edf2f4;color:var(--ink)}button.teal{background:var(--teal)}button.danger{background:#fff0f1;color:var(--bad);border:1px solid #f3c6cb}
+button.small{padding:6px 9px;font-size:12px}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 8px}
+.note{font-size:12px;color:var(--muted)}.warning{background:#fff8e8;border:1px solid #f2dfae;padding:11px;border-radius:10px;color:#765000;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:13px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:22px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px;margin-bottom:4px}
+.tabs button{white-space:nowrap;background:#e9eef0;color:#45545b}.tabs button.active{background:var(--pink);color:white}
+.panel{display:none}.panel.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase}
+.num{text-align:right;font-variant-numeric:tabular-nums}.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:100px}
+.product-row{display:grid;gap:14px;align-items:center;padding:15px 12px;border:1px solid var(--line);border-radius:12px;margin:10px 0;background:#fff}
+.inventory-row{grid-template-columns:minmax(170px,1.5fr) minmax(130px,1fr) minmax(90px,.7fr) minmax(90px,.7fr)}
+.closing-row{grid-template-columns:minmax(180px,1.35fr) minmax(100px,.65fr) minmax(145px,.9fr) minmax(170px,1fr)}
+.product-row .name{font-weight:750;font-size:15px}.product-row small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:3px}
+.product-cell{min-width:0}.product-cell label{display:block;margin-bottom:5px;letter-spacing:.25px}
+.product-cell strong{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.product-cell input{padding:10px;font-variant-numeric:tabular-nums}
+.metric-cell strong{color:var(--ink)}
+.available-cell strong{font-size:21px}
+.subtotal strong{color:var(--teal);font-size:16px;white-space:normal}
+.inventory-row .initial-cell input{max-width:160px}
+.closing-row .leftover-cell input{max-width:180px}
+#products,#closingProducts{display:grid;gap:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.total{font-size:25px;font-weight:800;color:var(--teal)}
+.status{font-weight:800;padding:8px 10px;border-radius:8px;display:inline-block}.ok{background:#e8f7ef;color:var(--good)}.bad{background:#fff0f1;color:var(--bad)}.neutral{background:#edf2f4;color:#45545b}
+.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.checkitem{display:flex;gap:9px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:9px}
+.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.row-actions{display:flex;gap:5px;justify-content:flex-end;white-space:nowrap}
+.report-text{width:100%;min-height:320px;padding:12px;border:1px solid var(--line);border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto}
+.print-report{white-space:pre-wrap;font:12px/1.5 Arial,sans-serif;color:#111;padding:16px}
+@media print{body.printing #cierre>.card{display:none!important}body.printing #cierre>#printReport{display:block!important}}
+@media print{body.printing header{display:none!important}body.printing main>*:not(#cierre){display:none!important}body.printing #cierre{display:block!important}body.printing #cierre .card{display:block!important}body.printing #cierre .actions,body.printing #cierre button{display:none!important}body.printing #cierre input{border:0;padding:0}body.printing #cierre .report-text{display:none!important}}
+@media(max-width:650px){.grid,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.7fr)}
+.closing-row{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1.2fr)}.topbar{align-items:stretch}.topbar .field{min-width:42%}header h1{font-size:22px}}
+@media print{body{background:white}.tabs,button,.warning,.topbar .actions{display:none!important}#respaldo{display:none!important}.card,.stat{box-shadow:none;break-inside:avoid}.panel{display:block!important}header{background:#fff;color:#222;padding:10px}main{max-width:none}}
+
+@media(max-width:560px){
+  .product-row{gap:10px;padding:13px 11px;margin:9px 0}
+  .inventory-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr) minmax(0,.75fr)}
+  .inventory-row .name{grid-column:1/-1;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .inventory-row .product-cell label{font-size:10px;line-height:1.2;min-height:24px}
+  .inventory-row .product-cell strong{font-size:18px}
+  .inventory-row .initial-cell input{max-width:none;padding:9px 7px}
+  .closing-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .closing-row .name{grid-column:1/-1;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .closing-row .available-cell,.closing-row .leftover-cell{min-width:0}
+  .closing-row .product-cell label{font-size:10px;line-height:1.2;min-height:24px}
+  .closing-row .available-cell strong{font-size:22px;padding:8px 2px}
+  .closing-row .leftover-cell input{max-width:none;padding:10px 8px}
+  .closing-row .subtotal{grid-column:1/-1;background:#eef9f8;border-radius:9px;padding:10px}
+  .closing-row .subtotal label{min-height:0}
+  .closing-row .subtotal strong{font-size:17px}
 }
 
-* {
-  box-sizing:border-box;
-}
-
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--ink);
-  font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-}
-
-header {
-  background:linear-gradient(120deg,#d63384,#159b9b);
-  color:white;
-  padding:22px max(16px,calc((100% - 1100px)/2));
-}
-
-header h1 {
-  margin:0;
-  font-size:25px;
-  letter-spacing:.4px;
-}
-
-header p {
-  margin:4px 0 0;
-  opacity:.92;
-}
-
-main {
-  max-width:1100px;
-  margin:18px auto;
-  padding:0 14px 40px;
-}
-
-.topbar,.card {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:16px;
-  margin-bottom:14px;
-  box-shadow:0 2px 8px #17212b08;
-}
-
-.topbar {
-  display:flex;
-  gap:12px;
-  align-items:end;
-  flex-wrap:wrap;
-}
-
-.field {
-  display:flex;
-  flex-direction:column;
-  gap:5px;
-  min-width:130px;
-  flex:1;
-}
-
-label {
-  font-size:12px;
-  font-weight:700;
-  color:var(--muted);
-}
-
-input,select,button,textarea {
-  font:inherit;
-}
-
-input,select {
-  width:100%;
-  padding:10px;
-  border:1px solid #ccd5da;
-  border-radius:9px;
-  background:white;
-  color:var(--ink);
-}
-
-input[type=checkbox] {
-  width:auto;
-  accent-color:var(--pink);
-  transform:scale(1.15);
-}
-
-button {
-  border:0;
-  border-radius:9px;
-  padding:10px 14px;
-  font-weight:700;
-  cursor:pointer;
-  background:var(--pink);
-  color:white;
-}
-
-button.secondary {
-  background:#edf2f4;
-  color:var(--ink);
-}
-
-button.teal {
-  background:var(--teal);
-}
-
-button.danger {
-  background:#fff0f1;
-  color:var(--bad);
-  border:1px solid #f3c6cb;
-}
-
-button.small {
-  padding:6px 9px;
-  font-size:12px;
-}
-
-h2 {
-  font-size:18px;
-  margin:0 0 12px;
-}
-
-h3 {
-  font-size:15px;
-  margin:16px 0 8px;
-}
-
-.note {
-  font-size:12px;
-  color:var(--muted);
-}
-
-.warning {
-  background:#fff8e8;
-  border:1px solid #f2dfae;
-  padding:11px;
-  border-radius:10px;
-  color:#765000;
-  font-size:13px;
-  margin-bottom:14px;
-}
-
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-}
-
-.stats {
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:10px;
-  margin-bottom:14px;
-}
-
-.stat {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:13px;
-}
-
-.stat span {
-  display:block;
-  color:var(--muted);
-  font-size:12px;
-}
-
-.stat strong {
-  font-size:22px;
-}
-
-.tabs {
-  display:flex;
-  gap:7px;
-  overflow:auto;
-  padding:2px 0 12px;
-  margin-bottom:4px;
-}
-
-.tabs button {
-  white-space:nowrap;
-  background:#e9eef0;
-  color:#45545b;
-}
-
-.tabs button.active {
-  background:var(--pink);
-  color:white;
-}
-
-.panel {
-  display:none;
-}
-
-.panel.active {
-  display:block;
-}
-
-table {
-  width:100%;
-  border-collapse:collapse;
-  font-size:13px;
-}
-
-th,td {
-  text-align:left;
-  padding:9px 7px;
-  border-bottom:1px solid var(--line);
-}
-
-th {
-  color:var(--muted);
-  font-size:11px;
-  text-transform:uppercase;
-}
-
-.num {
-  text-align:right;
-  font-variant-numeric:tabular-nums;
-}
-
-.row {
-  display:flex;
-  gap:8px;
-  align-items:end;
-  flex-wrap:wrap;
-}
-
-.row>* {
-  flex:1;
-  min-width:100px;
-}
-
-.product-row {
-  display:grid;
-  grid-template-columns:1.4fr .8fr .8fr .8fr;
-  gap:8px;
-  align-items:center;
-  padding:8px 0;
-  border-bottom:1px solid var(--line);
-}
-
-.product-row input {
-  padding:8px;
-}
-
-.product-row .name {
-  font-weight:650;
-}
-
-.product-row small {
-  display:block;
-  color:var(--muted);
-  font-weight:400;
-}
-
-.actions {
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-top:12px;
-}
-
-.total {
-  font-size:25px;
-  font-weight:800;
-  color:var(--teal);
-}
-
-.status {
-  font-weight:800;
-  padding:8px 10px;
-  border-radius:8px;
-  display:inline-block;
-}
-
-.ok {
-  background:#e8f7ef;
-  color:var(--good);
-}
-
-.bad {
-  background:#fff0f1;
-  color:var(--bad);
-}
-
-.neutral {
-  background:#edf2f4;
-  color:#45545b;
-}
-
-.checklist {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:9px;
-}
-
-.checkitem {
-  display:flex;
-  gap:9px;
-  align-items:center;
-  padding:9px;
-  border:1px solid var(--line);
-  border-radius:9px;
-}
-
-.empty {
-  color:var(--muted);
-  font-size:13px;
-  padding:12px 0;
-}
-
-.row-actions {
-  display:flex;
-  gap:5px;
-  justify-content:flex-end;
-  white-space:nowrap;
-}
-
-.report-text {
-  width:100%;
-  min-height:320px;
-  padding:12px;
-  border:1px solid var(--line);
-  border-radius:10px;
-  font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
-  white-space:pre;
-  overflow:auto;
-}
-
-.print-report {
-  white-space:pre-wrap;
-  font:12px/1.5 Arial,sans-serif;
-  color:#111;
-  padding:16px;
-}
-
-body.printing #cierre>.card {
-  display:none!important;
-}
-
-body.printing #cierre>#printReport {
-  display:block!important;
-}
-
-body.printing header {
-  display:none!important;
-}
-
-body.printing main>*:not(#cierre) {
-  display:none!important;
-}
-
-body.printing #cierre {
-  display:block!important;
-}
-
-body.printing #cierre .card {
-  display:block!important;
-}
-
-body.printing #cierre .actions,body.printing #cierre button {
-  display:none!important;
-}
-
-body.printing #cierre input {
-  border:0;
-  padding:0;
-}
-
-body.printing #cierre .report-text {
-  display:none!important;
-}
-
-.grid,.stats {
-  grid-template-columns:repeat(2,minmax(0,1fr));
-}
-
-.product-row {
-  grid-template-columns:1.2fr .8fr .8fr;
-}
-
-.product-row .subtotal {
-  grid-column:2/4;
-}
-
-.topbar {
-  align-items:stretch;
-}
-
-.topbar .field {
-  min-width:42%;
-}
-
-header h1 {
-  font-size:22px;
-}
-
-body {
-  background:white;
-}
-
-.tabs,button,.warning,.topbar .actions {
-  display:none!important;
-}
-
-#respaldo {
-  display:none!important;
-}
-
-.card,.stat {
-  box-shadow:none;
-  break-inside:avoid;
-}
-
-.panel {
-  display:block!important;
-}
-
-header {
-  background:#fff;
-  color:#222;
-  padding:10px;
-}
-
-main {
-  max-width:none;
-}
 </style>
 </head>
 <body>
@@ -554,255 +185,126 @@ main {
 </section>
 </main>
 <script>
-// 1. CONFIGURACIÓN: productos, precios y materiales
-const PRODUCTS = [
-    { id: "c8", name: "Vaso cartón 8 oz", price: 6 }, { id: "c12", name: "Vaso cartón 12 oz", price: 8 },
-    { id: "cmedio", name: "Vaso cartón ½ litro", price: 10 }, { id: "clitro", name: "Vaso cartón 1 litro", price: 18 },
-    { id: "p8", name: "Vaso plástico 8 oz", price: 6 }, { id: "p12", name: "Vaso plástico 12 oz", price: 8 },
-    { id: "pmedio", name: "Vaso plástico ½ litro", price: 10 }
+const PRODUCTS=[
+ {id:"c8",name:"Vaso cartón 8 oz",price:6},{id:"c12",name:"Vaso cartón 12 oz",price:8},
+ {id:"cmedio",name:"Vaso cartón ½ litro",price:10},{id:"clitro",name:"Vaso cartón 1 litro",price:18},
+ {id:"p8",name:"Vaso plástico 8 oz",price:6},{id:"p12",name:"Vaso plástico 12 oz",price:8},
+ {id:"pmedio",name:"Vaso plástico ½ litro",price:10}
 ];
-const MATERIALS = ["Vasos de cartón 8 oz", "Vasos de cartón 12 oz", "Vasos de cartón ½ litro", "Vasos de cartón 1 litro", "Vasos de plástico 8 oz", "Vasos de plástico 12 oz", "Vasos de plástico ½ litro", "Cucharitas", "Cucharotas", "Bolsas pequeñas", "Bolsas medianas", "Bolsas grandes", "Servilletas", "Sorbetes", "Detergente", "Lejía", "Agua"];
-// 2. HERRAMIENTAS Y ESTADO: acceso al HTML, formato de dinero y almacenamiento
-const $ = id => document.getElementById(id), money = n => "S/ " + (Number(n) || 0).toFixed(2), today = () => new Date().toLocaleDateString("en-CA");
-let db = JSON.parse(localStorage.getItem("ornela_control_v1") || "{}"), day = null, moveType = "entry";
-// 3. DATOS DE LA JORNADA: identificar, crear, cargar y guardar cada día/puesto
-function key() { return $("date").value + "_" + $("puesto").value; }
-function blank() { return { initial: {}, entries: [], exits: [], left: {}, yapes: [], expenses: [], cashDelivered: 0, replenish: [], otherMaterial: "", responsable: "", closed: false }; }
-function persist() { localStorage.setItem("ornela_control_v1", JSON.stringify(db)); }
-function load() { if (!$("date").value)
-    $("date").value = today(); let k = key(); day = db[k] || blank(); day.audit = day.audit || []; day.entries = day.entries || []; day.exits = day.exits || []; day.yapes = day.yapes || []; day.expenses = day.expenses || []; $("responsable").value = day.responsable || ""; $("cashDelivered").value = day.cashDelivered || 0; $("textReportWrap").style.display = "none"; render(); }
-function saveDay() { db[key()] = day; persist(); }
-// 4. CÁLCULOS: movimientos, stock disponible, ventas y totales
-function sum(arr, id) { return arr.filter(x => x.product === id && !x.voided).reduce((a, x) => a + x.qty, 0); }
-function calc(p) { let initial = Number(day.initial[p.id] || 0), entries = sum(day.entries, p.id), exits = sum(day.exits, p.id), left = Number(day.left[p.id] || 0); let available = initial + entries - exits; return { initial, entries, exits, left, available, sold: day.left[p.id] === undefined ? null : available - left, revenue: day.left[p.id] === undefined ? 0 : (available - left) * p.price }; }
-function totals() { let sold = 0, revenue = 0; PRODUCTS.forEach(p => { let c = calc(p); sold += c.sold || 0; revenue += c.revenue; }); return { sold, revenue, yape: day.yapes.filter(x => !x.voided).reduce((a, x) => a + x.amount, 0), expenses: day.expenses.filter(x => !x.voided).reduce((a, x) => a + x.amount, 0) }; }
-// 5. PANTALLA: dibujar inventario, movimientos, dinero y reposición
-function render() {
-    $("products").innerHTML = PRODUCTS.map(p => `<div class="product-row"><div class="name">${p.name}<small>Precio: ${money(p.price)}</small></div><div><label>INICIAL</label><input type="number" min="0" step="1" data-initial="${p.id}" value="${day.initial[p.id] ?? ""}" placeholder="0"></div><div><label>ENTRADAS</label><b>${calc(p).entries}</b></div><div><label>SALIDAS</label><b>${calc(p).exits}</b></div></div>`).join("");
-    $("moveProduct").innerHTML = PRODUCTS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
-    const movements = [...day.entries.map((x, i) => ({ ...x, type: "Entrada", list: "entries", index: i })), ...day.exits.map((x, i) => ({ ...x, type: "Salida", list: "exits", index: i }))].filter(x => !x.voided);
-    $("movementList").innerHTML = movements.length ? `<table><tr><th>Hora</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th>Detalle</th><th></th></tr>${movements.sort((a, b) => a.time.localeCompare(b.time)).map(x => `<tr><td>${x.time}</td><td>${x.type}</td><td>${PRODUCTS.find(p => p.id === x.product)?.name || x.product}</td><td class="num">${x.qty}</td><td>${esc(x.reason || "Reposición")}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="${x.list}" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="${x.list}" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>` : 'Todavía no hay entradas ni salidas.';
-    const activeYapes = day.yapes.map((x, i) => ({ ...x, index: i })).filter(x => !x.voided);
-    $("yapeList").innerHTML = activeYapes.length ? `<table><tr><th>Hora</th><th>Referencia</th><th>Recibido por</th><th class="num">Importe</th><th></th></tr>${activeYapes.map(x => `<tr><td>${x.time}</td><td>${esc(x.ref)}</td><td>${esc(x.by)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="yapes" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="yapes" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>` : 'No hay Yapes registrados.';
-    const activeExpenses = day.expenses.map((x, i) => ({ ...x, index: i })).filter(x => !x.voided);
-    $("expenseList").innerHTML = activeExpenses.length ? `<table><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="num">Importe</th><th></th></tr>${activeExpenses.map(x => `<tr><td>${x.time}</td><td>${esc(x.type)}</td><td>${esc(x.detail)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="expenses" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="expenses" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>` : 'No hay pagos registrados.';
-    $("closingProducts").innerHTML = PRODUCTS.map(p => { let c = calc(p); return `<div class="product-row"><div class="name">${p.name}<small>${money(p.price)} por vaso</small></div><div><label>DISPONIBLE</label><b>${c.available}</b></div><div><label>SOBRANTE</label><input type="number" min="0" step="1" data-left="${p.id}" value="${day.left[p.id] ?? ""}" placeholder="Conteo"></div><div class="subtotal"><label>VENDIDOS / VENTA</label><b>${c.sold === null ? "Pendiente" : c.sold + " / " + money(c.revenue)}</b></div></div>`; }).join("");
-    $("checklist").innerHTML = MATERIALS.map(m => `<label class="checkitem"><input type="checkbox" data-material="${esc(m)}" ${day.replenish.includes(m) ? "checked" : ""}>${m}</label>`).join("") + `<div class="checkitem" style="grid-column:1/-1;flex-wrap:wrap"><input type="checkbox" data-material="Otros" ${day.replenish.some(x => x === "Otros" || x.startsWith("Otros:")) ? "checked" : ""}><b>Otros:</b><input id="otherMaterial" type="text" placeholder="Escribe el material que falta" value="${esc(day.otherMaterial || day.replenish.find(x => x.startsWith("Otros:"))?.slice(7) || "")}" style="flex:1;min-width:180px"></div>`;
-    $("sVentas").textContent = money(totals().revenue);
-    $("sYape").textContent = money(totals().yape);
-    $("sVendidos").textContent = totals().sold;
-    $("sRepos").textContent = day.replenish.length;
-    $("reopenDay").style.display = day.closed ? "inline-block" : "none";
-    $("saveClose").disabled = !!day.closed;
-    $("saveClose").textContent = day.closed ? "Cierre guardado" : "Guardar cierre";
-    renderRecon();
+const MATERIALS=["Vasos de cartón 8 oz","Vasos de cartón 12 oz","Vasos de cartón ½ litro","Vasos de cartón 1 litro","Vasos de plástico 8 oz","Vasos de plástico 12 oz","Vasos de plástico ½ litro","Cucharitas","Cucharotas","Bolsas pequeñas","Bolsas medianas","Bolsas grandes","Servilletas","Sorbetes","Detergente","Lejía","Agua"];
+const $=id=>document.getElementById(id), money=n=>"S/ "+(Number(n)||0).toFixed(2), today=()=>new Date().toLocaleDateString("en-CA");
+let db=JSON.parse(localStorage.getItem("ornela_control_v1")||"{}"), day=null, moveType="entry";
+function key(){return $("date").value+"_"+$("puesto").value}
+function blank(){return {initial:{},entries:[],exits:[],left:{},yapes:[],expenses:[],cashDelivered:0,replenish:[],otherMaterial:"",responsable:"",closed:false}}
+function persist(){localStorage.setItem("ornela_control_v1",JSON.stringify(db))}
+function load(){if(!$("date").value)$("date").value=today();let k=key();day=db[k]||blank();day.audit=day.audit||[];day.entries=day.entries||[];day.exits=day.exits||[];day.yapes=day.yapes||[];day.expenses=day.expenses||[];$("responsable").value=day.responsable||"";$("cashDelivered").value=day.cashDelivered||0;$("textReportWrap").style.display="none";render()}
+function saveDay(){db[key()]=day;persist()}
+function sum(arr,id){return arr.filter(x=>x.product===id&&!x.voided).reduce((a,x)=>a+x.qty,0)}
+function calc(p){let initial=Number(day.initial[p.id]||0),entries=sum(day.entries,p.id),exits=sum(day.exits,p.id),left=Number(day.left[p.id]||0);let available=initial+entries-exits;return {initial,entries,exits,left,available,sold:day.left[p.id]===undefined?null:available-left,revenue:day.left[p.id]===undefined?0:(available-left)*p.price}}
+function totals(){let sold=0,revenue=0;PRODUCTS.forEach(p=>{let c=calc(p);sold+=c.sold||0;revenue+=c.revenue});return {sold,revenue,yape:day.yapes.filter(x=>!x.voided).reduce((a,x)=>a+x.amount,0),expenses:day.expenses.filter(x=>!x.voided).reduce((a,x)=>a+x.amount,0)}}
+function render(){
+ $("products").innerHTML=PRODUCTS.map(p=>`<div class="product-row inventory-row"><div class="name">${p.name}<small>Precio: ${money(p.price)}</small></div><div class="product-cell initial-cell"><label>STOCK INICIAL</label><input type="number" min="0" step="1" data-initial="${p.id}" value="${day.initial[p.id]??""}" placeholder="0"></div><div class="product-cell metric-cell"><label>ENTRADAS</label><strong>${calc(p).entries}</strong></div><div class="product-cell metric-cell"><label>SALIDAS</label><strong>${calc(p).exits}</strong></div></div>`).join("");
+ $("moveProduct").innerHTML=PRODUCTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+ const movements=[...day.entries.map((x,i)=>({...x,type:"Entrada",list:"entries",index:i})),...day.exits.map((x,i)=>({...x,type:"Salida",list:"exits",index:i}))].filter(x=>!x.voided);
+ $("movementList").innerHTML=movements.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Producto</th><th class="num">Cantidad</th><th>Detalle</th><th></th></tr>${movements.sort((a,b)=>a.time.localeCompare(b.time)).map(x=>`<tr><td>${x.time}</td><td>${x.type}</td><td>${PRODUCTS.find(p=>p.id===x.product)?.name||x.product}</td><td class="num">${x.qty}</td><td>${esc(x.reason||"Reposición")}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="${x.list}" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="${x.list}" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'Todavía no hay entradas ni salidas.';
+ const activeYapes=day.yapes.map((x,i)=>({...x,index:i})).filter(x=>!x.voided);
+ $("yapeList").innerHTML=activeYapes.length?`<table><tr><th>Hora</th><th>Referencia</th><th>Recibido por</th><th class="num">Importe</th><th></th></tr>${activeYapes.map(x=>`<tr><td>${x.time}</td><td>${esc(x.ref)}</td><td>${esc(x.by)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="yapes" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="yapes" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'No hay Yapes registrados.';
+ const activeExpenses=day.expenses.map((x,i)=>({...x,index:i})).filter(x=>!x.voided);
+ $("expenseList").innerHTML=activeExpenses.length?`<table><tr><th>Hora</th><th>Tipo</th><th>Detalle</th><th class="num">Importe</th><th></th></tr>${activeExpenses.map(x=>`<tr><td>${x.time}</td><td>${esc(x.type)}</td><td>${esc(x.detail)}</td><td class="num">${money(x.amount)}</td><td><div class="row-actions"><button class="small secondary" data-action="edit" data-list="expenses" data-index="${x.index}">Editar</button><button class="small danger" data-action="void" data-list="expenses" data-index="${x.index}">Anular</button></div></td></tr>`).join("")}</table>`:'No hay pagos registrados.';
+ $("closingProducts").innerHTML=PRODUCTS.map(p=>{let c=calc(p);return `<div class="product-row closing-row"><div class="name">${p.name}<small>${money(p.price)} por vaso</small></div><div class="product-cell available-cell"><label>DISPONIBLE</label><strong>${c.available}</strong></div><div class="product-cell leftover-cell"><label>SOBRANTE FÍSICO</label><input type="number" min="0" step="1" data-left="${p.id}" value="${day.left[p.id]??""}" placeholder="Conteo"></div><div class="product-cell subtotal"><label>RESULTADO DE VENTA</label><strong>${c.sold===null?"Pendiente":c.sold+" vasos · "+money(c.revenue)}</strong></div></div>`}).join("");
+ $("checklist").innerHTML=MATERIALS.map(m=>`<label class="checkitem"><input type="checkbox" data-material="${esc(m)}" ${day.replenish.includes(m)?"checked":""}>${m}</label>`).join("")+`<div class="checkitem" style="grid-column:1/-1;flex-wrap:wrap"><input type="checkbox" data-material="Otros" ${day.replenish.some(x=>x==="Otros"||x.startsWith("Otros:"))?"checked":""}><b>Otros:</b><input id="otherMaterial" type="text" placeholder="Escribe el material que falta" value="${esc(day.otherMaterial||day.replenish.find(x=>x.startsWith("Otros:"))?.slice(7)||"")}" style="flex:1;min-width:180px"></div>`;
+ $("sVentas").textContent=money(totals().revenue);$("sYape").textContent=money(totals().yape);$("sVendidos").textContent=totals().sold;$("sRepos").textContent=day.replenish.length;
+ $("reopenDay").style.display=day.closed?"inline-block":"none";$("saveClose").disabled=!!day.closed;$("saveClose").textContent=day.closed?"Cierre guardado":"Guardar cierre";
+ renderRecon();
 }
-// 6. CUADRE DE CAJA: comparar ventas con Yapes, gastos y efectivo
-function renderRecon() {
-    let t = totals(), difference = t.revenue - t.yape - t.expenses - Number(day.cashDelivered || 0);
-    let status = (v) => Math.abs(v) < .005 ? '<span class="status ok">Cuadra</span>' : v > 0 ? '<span class="status bad">Falta justificar dinero</span>' : '<span class="status bad">Hay dinero de más</span>';
-    let allCounted = PRODUCTS.every(p => day.left[p.id] !== undefined);
-    $("reconciliation").innerHTML = `<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Fórmula: ventas calculadas − Yapes recibidos − pagos a trabajadores − otros gastos − efectivo entregado. Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted ? '<span class="status ok">Sobrantes completos</span>' : '<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
+function renderRecon(){
+ let t=totals(), difference=t.revenue-t.yape-t.expenses-Number(day.cashDelivered||0);
+ let status=(v)=>Math.abs(v)<.005?'<span class="status ok">Cuadra</span>':v>0?'<span class="status bad">Falta justificar dinero</span>':'<span class="status bad">Hay dinero de más</span>';
+ let allCounted=PRODUCTS.every(p=>day.left[p.id]!==undefined);
+ $("reconciliation").innerHTML=`<div class="grid"><div><h3>Ventas calculadas por vasos</h3><div class="total">${money(t.revenue)}</div><p class="note">Total de vasos vendidos multiplicado por el precio de cada presentación.</p></div><div><h3>Dinero registrado</h3><p>Yapes recibidos: <b>${money(t.yape)}</b></p><p>Pagos y otros gastos: <b>${money(t.expenses)}</b></p><p>Efectivo entregado: <b>${money(day.cashDelivered)}</b></p><hr><h3>Diferencia</h3><div class="total">${money(difference)}</div>${status(difference)}</div></div><p class="note">Fórmula: ventas calculadas − Yapes recibidos − pagos a trabajadores − otros gastos − efectivo entregado. Si el resultado es S/ 0.00, las cuentas concuerdan.</p><p>${allCounted?'<span class="status ok">Sobrantes completos</span>':'<span class="status neutral">Faltan sobrantes por registrar</span>'}</p>`;
 }
-// 7. CONTROL DE CAMBIOS: impedir cambios tras el cierre y guardar auditoría
-function ensureOpen() { if (day.closed) {
-    alert("La jornada está cerrada. Reábrela antes de modificar registros.");
-    return false;
-} return true; }
-function audit(message) { day.audit = day.audit || []; day.audit.push({ at: new Date().toISOString(), message }); }
-function editRecord(list, index) {
-    if (!ensureOpen())
-        return;
-    const item = day[list]?.[index];
-    if (!item || item.voided)
-        return;
-    if (list === "entries" || list === "exits") {
-        const qty = prompt("Nueva cantidad:", String(item.qty));
-        if (qty === null)
-            return;
-        if (!Number.isInteger(Number(qty)) || Number(qty) <= 0)
-            return alert("Ingresa una cantidad entera mayor que cero.");
-        item.qty = Number(qty);
-        if (list === "exits") {
-            const reason = prompt("Motivo de la salida:", item.reason || "");
-            if (reason === null)
-                return;
-            item.reason = reason;
-        }
-    }
-    else if (list === "yapes") {
-        const amount = prompt("Nuevo importe (S/):", String(item.amount));
-        if (amount === null)
-            return;
-        if (!(Number(amount) > 0))
-            return alert("Importe no válido.");
-        const ref = prompt("Referencia / pedido:", item.ref || "");
-        if (ref === null)
-            return;
-        const by = prompt("Recibido por:", item.by || "");
-        if (by === null)
-            return;
-        item.amount = Number(amount);
-        item.ref = ref;
-        item.by = by;
-    }
-    else if (list === "expenses") {
-        const amount = prompt("Nuevo importe (S/):", String(item.amount));
-        if (amount === null)
-            return;
-        if (!(Number(amount) > 0))
-            return alert("Importe no válido.");
-        const detail = prompt("Detalle / persona:", item.detail || "");
-        if (detail === null)
-            return;
-        item.amount = Number(amount);
-        item.detail = detail;
-    }
-    audit("Se editó " + list + " registro " + (index + 1));
-    saveDay();
-    render();
-}
-function voidRecord(list, index) {
-    if (!ensureOpen())
-        return;
-    const item = day[list]?.[index];
-    if (!item || item.voided)
-        return;
-    const reason = prompt("Motivo de anulación:");
-    if (reason === null)
-        return;
-    if (!reason.trim())
-        return alert("Escribe el motivo de la anulación.");
-    if (!confirm("¿Anular este registro? Dejará de sumarse, pero quedará en el historial."))
-        return;
-    item.voided = true;
-    item.voidReason = reason.trim();
-    item.voidedAt = new Date().toISOString();
-    audit("Se anuló " + list + " registro " + (index + 1) + ": " + reason.trim());
-    saveDay();
-    render();
-}
-document.addEventListener("click", e => {
-    const b = e.target.closest("[data-action]");
-    if (!b)
-        return;
-    const list = b.dataset.list, index = Number(b.dataset.index);
-    if (b.dataset.action === "edit")
-        editRecord(list, index);
-    if (b.dataset.action === "void")
-        voidRecord(list, index);
-});
-// 8. INFORME: construir el texto que se copia o se imprime
-function buildReport() {
-    const t = totals(), lines = [];
-    lines.push("ORNELA CREMOLADAS", "CIERRE DIARIO - " + $("puesto").value.toUpperCase(), "Fecha: " + $("date").value, "Responsable: " + (day.responsable || "No indicado"), "");
-    lines.push("I. INVENTARIO DE VASOS");
-    PRODUCTS.forEach(p => { const c = calc(p); lines.push(`${p.name}: inicial ${c.initial} | entradas ${c.entries} | salidas ${c.exits} | sobrante ${c.left} | vendidos ${c.sold ?? "PENDIENTE"}`); });
-    lines.push("", "II. VENTAS CALCULADAS");
-    PRODUCTS.forEach(p => { const c = calc(p); lines.push(`${p.name}: ${c.sold ?? "Pendiente"} x ${money(p.price)} = ${money(c.revenue)}`); });
-    lines.push("TOTAL DE VENTAS: " + money(t.revenue), "", "III. YAPES RECIBIDOS");
-    const activeYapes = day.yapes.filter(x => !x.voided);
-    if (activeYapes.length)
-        activeYapes.forEach((x, i) => lines.push(`${i + 1}. ${x.time} | ${x.ref || "Sin referencia"} | ${x.by || "Sin responsable"} | ${money(x.amount)}`));
-    else
-        lines.push("Sin Yapes registrados.");
-    lines.push("TOTAL YAPES: " + money(t.yape), "", "IV. PAGOS Y OTROS GASTOS");
-    const activeExpenses = day.expenses.filter(x => !x.voided);
-    if (activeExpenses.length)
-        activeExpenses.forEach((x, i) => lines.push(`${i + 1}. ${x.time} | ${x.type} | ${x.detail || "Sin detalle"} | ${money(x.amount)}`));
-    else
-        lines.push("Sin pagos ni gastos registrados.");
-    lines.push("TOTAL PAGOS Y GASTOS: " + money(t.expenses), "", "V. EFECTIVO");
-    lines.push("Efectivo entregado: " + money(day.cashDelivered), "", "VI. CONCILIACION");
-    const difference = t.revenue - t.yape - t.expenses - Number(day.cashDelivered || 0);
-    lines.push("Ventas: " + money(t.revenue), "(-) Yapes: " + money(t.yape), "(-) Pagos y gastos: " + money(t.expenses), "(-) Efectivo entregado: " + money(day.cashDelivered), "DIFERENCIA: " + money(difference), Math.abs(difference) < 0.005 ? "RESULTADO: CUENTAS CONFORMES" : difference > 0 ? "RESULTADO: FALTA JUSTIFICAR DINERO" : "RESULTADO: DINERO DE MAS");
-    lines.push("", "VII. MATERIALES POR REPONER");
-    if (day.replenish.length)
-        day.replenish.forEach(x => lines.push("[ ] " + x));
-    else
-        lines.push("No se marcaron materiales por reponer.");
-    lines.push("", "Responsable: " + (day.responsable || "________________"));
-    return lines.join("\n");
-}
-function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-// 9. EVENTOS: conectar botones, formularios y campos con sus funciones
-$("newDay").onclick = load;
-$("date").onchange = load;
-$("puesto").onchange = load;
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b)); document.querySelectorAll(".panel").forEach(x => x.classList.toggle("active", x.id === b.dataset.tab)); render(); });
-$("saveStock").onclick = () => { if (!ensureOpen())
-    return; document.querySelectorAll("[data-initial]").forEach(i => { let v = i.value.trim(); if (v !== "" && Number(v) >= 0)
-    day.initial[i.dataset.initial] = Math.floor(Number(v)); }); saveDay(); render(); alert("Stock inicial guardado."); };
-function openMove(type) { moveType = type; $("movementForm").style.display = "block"; $("movementTitle").textContent = type === "entry" ? "Registrar entrada" : "Registrar salida"; $("exitReasonWrap").style.display = type === "exit" ? "flex" : "none"; $("moveQty").value = ""; }
-$("addEntry").onclick = () => openMove("entry");
-$("addExit").onclick = () => openMove("exit");
-$("cancelMove").onclick = () => $("movementForm").style.display = "none";
-$("confirmMove").onclick = () => { if (!ensureOpen())
-    return; let qty = Number($("moveQty").value); if (!Number.isInteger(qty) || qty <= 0)
-    return alert("Ingresa una cantidad entera mayor que cero."); let obj = { product: $("moveProduct").value, qty, time: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }), reason: moveType === "exit" ? $("exitReason").value : "Reposición" }; (moveType === "entry" ? day.entries : day.exits).push(obj); saveDay(); $("movementForm").style.display = "none"; render(); };
-$("addYape").onclick = () => { if (!ensureOpen())
-    return; let amount = Number($("yapeAmount").value); if (!(amount > 0))
-    return alert("Ingresa un importe válido."); day.yapes.push({ amount, ref: $("yapeRef").value, by: $("yapeBy").value, time: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) }); $("yapeAmount").value = ""; $("yapeRef").value = ""; saveDay(); render(); };
-$("addExpense").onclick = () => { if (!ensureOpen())
-    return; let amount = Number($("expenseAmount").value); if (!(amount > 0))
-    return alert("Ingresa un importe válido."); day.expenses.push({ type: $("expenseType").value, detail: $("expenseDetail").value, amount, time: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) }); $("expenseAmount").value = ""; $("expenseDetail").value = ""; saveDay(); render(); };
-document.addEventListener("change", e => { if (e.target.dataset.left) {
-    if (!ensureOpen())
-        return;
-    let v = e.target.value;
-    if (v === "")
-        delete day.left[e.target.dataset.left];
-    else if (Number(v) >= 0)
-        day.left[e.target.dataset.left] = Math.floor(Number(v));
-    saveDay();
-    render();
-} });
-$("saveRepos").onclick = () => { if (!ensureOpen())
-    return; day.otherMaterial = $("otherMaterial")?.value.trim() || ""; day.replenish = [...document.querySelectorAll("[data-material]:checked")].map(x => x.dataset.material).filter(x => x !== "Otros"); if (document.querySelector('[data-material="Otros"]:checked'))
-    day.replenish.push(day.otherMaterial ? "Otros: " + day.otherMaterial : "Otros"); saveDay(); render(); alert("Lista de reposición guardada."); };
-$("responsable").onchange = () => { day.responsable = $("responsable").value; saveDay(); };
-$("saveClose").onclick = () => { if (!PRODUCTS.every(p => day.left[p.id] !== undefined))
-    return alert("Completa el sobrante físico de todas las presentaciones antes de cerrar."); if (PRODUCTS.some(p => calc(p).sold < 0))
-    return alert("Hay un sobrante mayor que el stock disponible. Revisa el inventario."); day.closed = true; day.closedAt = new Date().toISOString(); day.responsable = $("responsable").value; audit("Jornada cerrada"); saveDay(); render(); alert("Cierre guardado. Ya puedes generar el informe."); };
-$("generateText").onclick = () => { if (!PRODUCTS.every(p => day.left[p.id] !== undefined))
-    return alert("Completa todos los sobrantes antes de generar el informe."); if (!day.closed)
-    return alert("Primero guarda el cierre de la jornada."); $("textReport").value = buildReport(); $("textReportWrap").style.display = "block"; };
-$("copyReport").onclick = async () => { const text = $("textReport").value; if (!text)
-    return; try {
-    await navigator.clipboard.writeText(text);
-    alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");
-}
-catch {
-    $("textReport").select();
-    document.execCommand("copy");
-    alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");
-} };
-$("printClose").onclick = () => { if (!PRODUCTS.every(p => day.left[p.id] !== undefined))
-    return alert("Completa todos los sobrantes antes de imprimir."); if (!day.closed)
-    return alert("Primero guarda el cierre de la jornada."); const report = buildReport(); $("printReport").textContent = report; document.body.classList.add("printing"); window.print(); setTimeout(() => document.body.classList.remove("printing"), 700); };
-$("reopenDay").onclick = () => { if (!confirm("¿Reabrir esta jornada? Podrás corregir registros y tendrás que guardar nuevamente el cierre."))
-    return; day.closed = false; day.closedAt = null; audit("Jornada reabierta"); saveDay(); render(); alert("Jornada reabierta."); };
-$("export").onclick = () => { let blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ornela-respaldo-" + today() + ".json"; a.click(); URL.revokeObjectURL(a.href); };
-$("importFile").onchange = e => { let f = e.target.files[0]; if (!f)
-    return; let r = new FileReader(); r.onload = () => { try {
-    let x = JSON.parse(r.result);
-    if (!x || typeof x !== "object")
-        throw 0;
-    if (!confirm("Esto reemplazará los datos locales. ¿Continuar?"))
-        return;
-    db = x;
-    persist();
-    load();
-    alert("Respaldo importado.");
-}
-catch {
-    alert("El archivo no es un respaldo válido.");
-} }; r.readAsText(f); };
-$("cashDelivered").oninput = function () { if (!ensureOpen())
-    return; day.cashDelivered = Math.max(0, Number(this.value) || 0); saveDay(); renderRecon(); };
-$("responsable").value = "";
-$("date").value = today();
-load();
 
+function ensureOpen(){if(day.closed){alert("La jornada está cerrada. Reábrela antes de modificar registros.");return false}return true}
+function audit(message){day.audit=day.audit||[];day.audit.push({at:new Date().toISOString(),message});}
+function editRecord(list,index){
+ if(!ensureOpen())return;
+ const item=day[list]?.[index];if(!item||item.voided)return;
+ if(list==="entries"||list==="exits"){
+  const qty=prompt("Nueva cantidad:",String(item.qty));if(qty===null)return;
+  if(!Number.isInteger(Number(qty))||Number(qty)<=0)return alert("Ingresa una cantidad entera mayor que cero.");
+  item.qty=Number(qty);
+  if(list==="exits"){const reason=prompt("Motivo de la salida:",item.reason||"");if(reason===null)return;item.reason=reason;}
+ }else if(list==="yapes"){
+  const amount=prompt("Nuevo importe (S/):",String(item.amount));if(amount===null)return;
+  if(!(Number(amount)>0))return alert("Importe no válido.");
+  const ref=prompt("Referencia / pedido:",item.ref||"");if(ref===null)return;
+  const by=prompt("Recibido por:",item.by||"");if(by===null)return;
+  item.amount=Number(amount);item.ref=ref;item.by=by;
+ }else if(list==="expenses"){
+  const amount=prompt("Nuevo importe (S/):",String(item.amount));if(amount===null)return;
+  if(!(Number(amount)>0))return alert("Importe no válido.");
+  const detail=prompt("Detalle / persona:",item.detail||"");if(detail===null)return;
+  item.amount=Number(amount);item.detail=detail;
+ }
+ audit("Se editó "+list+" registro "+(index+1));saveDay();render();
+}
+function voidRecord(list,index){
+ if(!ensureOpen())return;
+ const item=day[list]?.[index];if(!item||item.voided)return;
+ const reason=prompt("Motivo de anulación:");if(reason===null)return;
+ if(!reason.trim())return alert("Escribe el motivo de la anulación.");
+ if(!confirm("¿Anular este registro? Dejará de sumarse, pero quedará en el historial."))return;
+ item.voided=true;item.voidReason=reason.trim();item.voidedAt=new Date().toISOString();
+ audit("Se anuló "+list+" registro "+(index+1)+": "+reason.trim());saveDay();render();
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-action]");if(!b)return;
+ const list=b.dataset.list,index=Number(b.dataset.index);
+ if(b.dataset.action==="edit")editRecord(list,index);
+ if(b.dataset.action==="void")voidRecord(list,index);
+});
+function buildReport(){
+ const t=totals(),lines=[];
+ lines.push("ORNELA CREMOLADAS","CIERRE DIARIO - "+$("puesto").value.toUpperCase(),"Fecha: "+$("date").value,"Responsable: "+(day.responsable||"No indicado"),"");
+ lines.push("I. INVENTARIO DE VASOS");
+ PRODUCTS.forEach(p=>{const c=calc(p);lines.push(`${p.name}: inicial ${c.initial} | entradas ${c.entries} | salidas ${c.exits} | sobrante ${c.left} | vendidos ${c.sold??"PENDIENTE"}`)});
+ lines.push("","II. VENTAS CALCULADAS");
+ PRODUCTS.forEach(p=>{const c=calc(p);lines.push(`${p.name}: ${c.sold??"Pendiente"} x ${money(p.price)} = ${money(c.revenue)}`)});
+ lines.push("TOTAL DE VENTAS: "+money(t.revenue),"","III. YAPES RECIBIDOS");
+ const activeYapes=day.yapes.filter(x=>!x.voided);
+ if(activeYapes.length)activeYapes.forEach((x,i)=>lines.push(`${i+1}. ${x.time} | ${x.ref||"Sin referencia"} | ${x.by||"Sin responsable"} | ${money(x.amount)}`));else lines.push("Sin Yapes registrados.");
+ lines.push("TOTAL YAPES: "+money(t.yape),"","IV. PAGOS Y OTROS GASTOS");
+ const activeExpenses=day.expenses.filter(x=>!x.voided);
+ if(activeExpenses.length)activeExpenses.forEach((x,i)=>lines.push(`${i+1}. ${x.time} | ${x.type} | ${x.detail||"Sin detalle"} | ${money(x.amount)}`));else lines.push("Sin pagos ni gastos registrados.");
+ lines.push("TOTAL PAGOS Y GASTOS: "+money(t.expenses),"","V. EFECTIVO");
+ lines.push("Efectivo entregado: "+money(day.cashDelivered),"","VI. CONCILIACION");
+ const difference=t.revenue-t.yape-t.expenses-Number(day.cashDelivered||0);
+ lines.push("Ventas: "+money(t.revenue),"(-) Yapes: "+money(t.yape),"(-) Pagos y gastos: "+money(t.expenses),"(-) Efectivo entregado: "+money(day.cashDelivered),"DIFERENCIA: "+money(difference),Math.abs(difference)<0.005?"RESULTADO: CUENTAS CONFORMES":difference>0?"RESULTADO: FALTA JUSTIFICAR DINERO":"RESULTADO: DINERO DE MAS");
+ lines.push("","VII. MATERIALES POR REPONER");
+ if(day.replenish.length)day.replenish.forEach(x=>lines.push("[ ] "+x));else lines.push("No se marcaron materiales por reponer.");
+ lines.push("","Responsable: "+(day.responsable||"________________"));
+ return lines.join("\n");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("newDay").onclick=load;$("date").onchange=load;$("puesto").onchange=load;
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));render()});
+$("saveStock").onclick=()=>{if(!ensureOpen())return;document.querySelectorAll("[data-initial]").forEach(i=>{let v=i.value.trim();if(v!==""&&Number(v)>=0)day.initial[i.dataset.initial]=Math.floor(Number(v))});saveDay();render();alert("Stock inicial guardado.")};
+function openMove(type){moveType=type;$("movementForm").style.display="block";$("movementTitle").textContent=type==="entry"?"Registrar entrada":"Registrar salida";$("exitReasonWrap").style.display=type==="exit"?"flex":"none";$("moveQty").value=""}
+$("addEntry").onclick=()=>openMove("entry");$("addExit").onclick=()=>openMove("exit");$("cancelMove").onclick=()=>$("movementForm").style.display="none";
+$("confirmMove").onclick=()=>{if(!ensureOpen())return;let qty=Number($("moveQty").value);if(!Number.isInteger(qty)||qty<=0)return alert("Ingresa una cantidad entera mayor que cero.");let obj={product:$("moveProduct").value,qty,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}),reason:moveType==="exit"?$("exitReason").value:"Reposición"};(moveType==="entry"?day.entries:day.exits).push(obj);saveDay();$("movementForm").style.display="none";render()};
+$("addYape").onclick=()=>{if(!ensureOpen())return;let amount=Number($("yapeAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.yapes.push({amount,ref:$("yapeRef").value,by:$("yapeBy").value,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("yapeAmount").value="";$("yapeRef").value="";saveDay();render()};
+$("addExpense").onclick=()=>{if(!ensureOpen())return;let amount=Number($("expenseAmount").value);if(!(amount>0))return alert("Ingresa un importe válido.");day.expenses.push({type:$("expenseType").value,detail:$("expenseDetail").value,amount,time:new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})});$("expenseAmount").value="";$("expenseDetail").value="";saveDay();render()};
+document.addEventListener("change",e=>{if(e.target.dataset.left){if(!ensureOpen())return;let v=e.target.value;if(v==="")delete day.left[e.target.dataset.left];else if(Number(v)>=0)day.left[e.target.dataset.left]=Math.floor(Number(v));saveDay();render()}});
+$("saveRepos").onclick=()=>{if(!ensureOpen())return;day.otherMaterial=$("otherMaterial")?.value.trim()||"";day.replenish=[...document.querySelectorAll("[data-material]:checked")].map(x=>x.dataset.material).filter(x=>x!=="Otros");if(document.querySelector('[data-material="Otros"]:checked'))day.replenish.push(day.otherMaterial?"Otros: "+day.otherMaterial:"Otros");saveDay();render();alert("Lista de reposición guardada.")};
+$("responsable").onchange=()=>{day.responsable=$("responsable").value;saveDay()};
+$("saveClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa el sobrante físico de todas las presentaciones antes de cerrar.");if(PRODUCTS.some(p=>calc(p).sold<0))return alert("Hay un sobrante mayor que el stock disponible. Revisa el inventario.");day.closed=true;day.closedAt=new Date().toISOString();day.responsable=$("responsable").value;audit("Jornada cerrada");saveDay();render();alert("Cierre guardado. Ya puedes generar el informe.");};
+$("generateText").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa todos los sobrantes antes de generar el informe.");if(!day.closed)return alert("Primero guarda el cierre de la jornada.");$("textReport").value=buildReport();$("textReportWrap").style.display="block";};
+$("copyReport").onclick=async()=>{const text=$("textReport").value;if(!text)return;try{await navigator.clipboard.writeText(text);alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");}catch{$("textReport").select();document.execCommand("copy");alert("Informe copiado. Ya puedes pegarlo en WhatsApp.");}};
+$("printClose").onclick=()=>{if(!PRODUCTS.every(p=>day.left[p.id]!==undefined))return alert("Completa todos los sobrantes antes de imprimir.");if(!day.closed)return alert("Primero guarda el cierre de la jornada.");const report=buildReport();$("printReport").textContent=report;document.body.classList.add("printing");window.print();setTimeout(()=>document.body.classList.remove("printing"),700);};
+$("reopenDay").onclick=()=>{if(!confirm("¿Reabrir esta jornada? Podrás corregir registros y tendrás que guardar nuevamente el cierre."))return;day.closed=false;day.closedAt=null;audit("Jornada reabierta");saveDay();render();alert("Jornada reabierta.");};
+$("export").onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ornela-respaldo-"+today()+".json";a.click();URL.revokeObjectURL(a.href)};
+$("importFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||typeof x!=="object")throw 0;if(!confirm("Esto reemplazará los datos locales. ¿Continuar?"))return;db=x;persist();load();alert("Respaldo importado.")}catch{alert("El archivo no es un respaldo válido.")}};r.readAsText(f)};
+$("cashDelivered").oninput=function(){if(!ensureOpen())return;day.cashDelivered=Math.max(0,Number(this.value)||0);saveDay();renderRecon()};
+$("responsable").value="";$("date").value=today();load();
 </script>
 </body></html>
